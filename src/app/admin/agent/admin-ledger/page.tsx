@@ -181,16 +181,18 @@ export default function AdminAgentLedgerPage() {
 
       {/* Summary cards */}
       {summary && (
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
           {[
             { label: 'Total Deposits', value: summary.totalDeposits, icon: Wallet },
             { label: 'Total Commissions', value: summary.totalCommission, icon: TrendingUp },
             { label: 'Total Remitted', value: summary.totalPaid, icon: CheckCircle2 },
             { label: 'Total Outstanding', value: summary.totalOutstanding, icon: AlertCircle },
           ].map((card) => (
-            <div key={card.label} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-              <p className="text-xs text-gray-500 mb-1">{card.label}</p>
-              <p className="text-lg font-semibold text-gray-900">{formatCurrency(card.value)}</p>
+            <div key={card.label} className="min-w-0 bg-white border border-gray-200 rounded-xl p-3 sm:p-4 shadow-sm">
+              <p className="mb-1 text-xs text-gray-500 wrap-anywhere">{card.label}</p>
+              <p className="text-base sm:text-lg font-semibold tabular-nums text-gray-900 wrap-anywhere">
+                {formatCurrency(card.value)}
+              </p>
             </div>
           ))}
         </div>
@@ -249,7 +251,8 @@ export default function AdminAgentLedgerPage() {
             <p className="text-sm">No ledger entries found</p>
           </div>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="min-w-max w-full text-sm">
             <thead className="bg-gray-50 border-b border-gray-200">
               <tr>
                 {['Agent', 'Contract #', 'Customer', 'Deposit', 'Commission', 'Due Company', 'Paid', 'Outstanding', 'Date', 'Status', 'Action'].map((h) => (
@@ -289,6 +292,7 @@ export default function AdminAgentLedgerPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -305,21 +309,30 @@ export default function AdminAgentLedgerPage() {
           </div>
         ) : (
           entries.map((entry) => (
-            <div key={entry.id} className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
-              <div className="flex items-center justify-between mb-1">
-                <span className="font-mono text-xs text-blue-700 font-semibold">{entry.contractNumber}</span>
+            <div key={entry.id} className="min-w-0 overflow-hidden bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+              <div className="flex min-w-0 items-center justify-between gap-2 mb-1">
+                <span className="min-w-0 truncate font-mono text-xs text-blue-700 font-semibold" title={entry.contractNumber}>{entry.contractNumber}</span>
                 <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${statusBadge(entry.status)}`}>
                   {entry.status}
                 </span>
               </div>
-              <p className="text-xs text-indigo-600 font-medium mb-1">{entry.agent.firstName} {entry.agent.lastName}</p>
-              <p className="text-sm text-gray-900 font-medium mb-2">{entry.customerName}</p>
-              <div className="grid grid-cols-2 gap-1 text-xs text-gray-600">
-                <span>Deposit: <strong>{formatCurrency(entry.depositAmount)}</strong></span>
-                <span>Commission: <strong className="text-emerald-600">{formatCurrency(entry.commissionAmount)}</strong></span>
-                <span>Due: <strong>{formatCurrency(entry.amountDueCompany)}</strong></span>
-                <span>Paid: <strong>{formatCurrency(entry.amountPaid)}</strong></span>
-                <span className="col-span-2">Outstanding: <strong className="text-amber-600">{formatCurrency(entry.outstandingBalance)}</strong></span>
+              <p className="truncate text-xs text-indigo-600 font-medium mb-1" title={`${entry.agent.firstName} ${entry.agent.lastName}`}>{entry.agent.firstName} {entry.agent.lastName}</p>
+              <p className="truncate text-sm text-gray-900 font-medium mb-2" title={entry.customerName}>{entry.customerName}</p>
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-600">
+                {[
+                  { label: 'Deposit', value: entry.depositAmount },
+                  { label: 'Commission', value: entry.commissionAmount, valueClass: 'text-emerald-600' },
+                  { label: 'Due', value: entry.amountDueCompany },
+                  { label: 'Paid', value: entry.amountPaid },
+                  { label: 'Outstanding', value: entry.outstandingBalance, valueClass: 'text-amber-600', wide: true },
+                ].map((item) => (
+                  <div key={item.label} className={`min-w-0 ${item.wide ? 'col-span-2' : ''}`}>
+                    <span className="block">{item.label}</span>
+                    <strong className={`block tabular-nums wrap-anywhere ${item.valueClass || ''}`}>
+                      {formatCurrency(item.value)}
+                    </strong>
+                  </div>
+                ))}
               </div>
               <p className="text-xs text-gray-400 mt-2">{formatDate(entry.createdAt)}</p>
               {entry.status === 'PENDING' && (
@@ -338,21 +351,21 @@ export default function AdminAgentLedgerPage() {
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-gray-600">
           <span>{total} entries total</span>
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page === 1}
-              className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="shrink-0 p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span>Page {page} of {totalPages}</span>
+            <span className="min-w-0 tabular-nums wrap-anywhere">Page {page} of {totalPages}</span>
             <button
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page === totalPages}
-              className="p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
+              className="shrink-0 p-1.5 rounded-lg border border-gray-200 hover:bg-gray-50 disabled:opacity-40 disabled:cursor-not-allowed"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -371,7 +384,7 @@ export default function AdminAgentLedgerPage() {
               </button>
             </div>
 
-            <div className="bg-gray-50 rounded-xl p-4 space-y-1 text-sm">
+            <div className="bg-gray-50 rounded-xl p-4 space-y-1 text-sm wrap-anywhere">
               <p className="text-gray-700"><span className="text-gray-500">Agent:</span> {manualPay.entry.agent.firstName} {manualPay.entry.agent.lastName}</p>
               <p className="text-gray-700"><span className="text-gray-500">Contract:</span> <span className="font-mono text-blue-700">{manualPay.entry.contractNumber}</span></p>
               <p className="text-gray-700"><span className="text-gray-500">Customer:</span> {manualPay.entry.customerName}</p>
