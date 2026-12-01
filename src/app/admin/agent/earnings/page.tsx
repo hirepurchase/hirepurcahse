@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { AlertTriangle, Banknote, CheckCircle2, Clock, Loader2, Smartphone, Trophy, Wallet } from 'lucide-react';
 import api from '@/lib/api';
+import MonthEarningsDetail, { currentMonth, shiftMonth } from '@/components/admin/MonthEarningsDetail';
 import { cn, formatCurrency, formatDate } from '@/lib/utils';
 
 interface Earnings {
@@ -38,6 +39,12 @@ const monthLabel = (m: string, short = false) => {
 export default function MyEarningsPage() {
   const [data, setData] = useState<Earnings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Last month by default: the one most likely to have just been paid.
+  const [month, setMonth] = useState(() => shiftMonth(currentMonth(), -1));
+  const openMonth = (m: string) => {
+    setMonth(m);
+    setTimeout(() => document.getElementById('month-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
 
   useEffect(() => {
     api.get('/earnings/mine').then(({ data }) => setData(data)).catch((err) => setError(err?.response?.data?.error || 'Could not load your earnings.'));
@@ -129,11 +136,13 @@ export default function MyEarningsPage() {
 
       <section className="operations-panel p-4 sm:p-5" aria-labelledby="months-h">
         <h2 id="months-h" className="text-base font-semibold text-gray-900">Last 6 months</h2>
+        <p className="text-xs text-gray-500">Tap a month to see it in detail.</p>
         <ul className="mt-3 space-y-2">
           {data.months.map((m) => {
             const total = m.saleCommission + m.completionPaid + m.leaderPaid;
             return (
-              <li key={m.month} className="grid grid-cols-[3rem_1fr_auto] items-center gap-3 text-sm">
+              <li key={m.month}>
+                <button type="button" onClick={() => openMonth(m.month)} aria-label={`Open ${monthLabel(m.month)} in detail`} className={cn('grid w-full grid-cols-[3rem_1fr_auto] items-center gap-3 rounded-md px-1 py-0.5 text-left text-sm hover:bg-slate-50', m.month === month && 'bg-blue-50')}>
                 <span className="text-gray-600">{monthLabel(m.month, true)}</span>
                 <div className="flex h-3 overflow-hidden rounded-full bg-gray-100" aria-hidden="true">
                   <div className="bg-blue-500" style={{ width: `${(m.saleCommission / maxBar) * 100}%` }} />
@@ -141,6 +150,7 @@ export default function MyEarningsPage() {
                   <div className="bg-violet-500" style={{ width: `${(m.leaderPaid / maxBar) * 100}%` }} />
                 </div>
                 <span className="tabular-nums font-medium text-gray-900">{formatCurrency(total)}<span className="sr-only">: sales {formatCurrency(m.saleCommission)} from {m.sales}, completion {formatCurrency(m.completionPaid)}{isLeader ? `, leader ${formatCurrency(m.leaderPaid)}` : ''}</span></span>
+                </button>
               </li>
             );
           })}
@@ -152,14 +162,18 @@ export default function MyEarningsPage() {
         </p>
       </section>
 
+      <MonthEarningsDetail month={month} onMonthChange={setMonth} isLeader={isLeader} />
+
       <section className="operations-panel p-4 sm:p-5" aria-labelledby="payouts-h">
         <h2 id="payouts-h" className="text-base font-semibold text-gray-900">Monthly payments</h2>
+        <p className="text-xs text-gray-500">Tap a month to see it in detail.</p>
         {data.payouts.length === 0 ? (
           <p className="mt-2 text-sm text-gray-500">No monthly payments yet.</p>
         ) : (
           <ul className="mt-2 divide-y divide-gray-100">
             {data.payouts.map((p, i) => (
-              <li key={`${p.kind}-${p.month}-${i}`} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
+              <li key={`${p.kind}-${p.month}-${i}`}>
+                <button type="button" onClick={() => openMonth(p.month)} className="flex w-full flex-wrap items-center justify-between gap-2 rounded-md px-1 py-2.5 text-left text-sm hover:bg-slate-50">
                 <span className="min-w-0">
                   <span className="font-medium text-gray-900">{monthLabel(p.month)}</span>
                   <span className="text-gray-600"> · {p.kind === 'COMPLETION' ? `Completion commission${p.count ? `, ${p.count} customers` : ''}` : 'Cluster leader pay'}</span>
@@ -172,6 +186,7 @@ export default function MyEarningsPage() {
                     {p.status === 'PAID' ? 'Paid' : p.approved ? 'Approved' : 'Awaiting approval'}
                   </span>
                 </span>
+                </button>
               </li>
             ))}
           </ul>
