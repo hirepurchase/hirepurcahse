@@ -182,7 +182,7 @@ export default function PaymentGatewayPage() {
         </div>
         <Button asChild variant="outline" size="sm">
           <Link href="/admin/settings/payment-gateway/test">
-            <FlaskConical className="mr-1.5 h-4 w-4" /> Test Paystack
+            <FlaskConical className="mr-1.5 h-4 w-4" /> Test payments
           </Link>
         </Button>
       </div>
