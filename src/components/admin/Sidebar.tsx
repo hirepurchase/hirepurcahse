@@ -242,6 +242,7 @@ const navGroups: NavGroup[] = [
       { name: "Agent Deposits", href: "/admin/agent/admin-ledger", icon: BookOpen, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER] },
       { name: "Completion Commission", href: "/admin/agent/completion-commission", icon: Medal, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER] },
       { name: "Completion Pay (per sale)", href: "/admin/agent/completion-commissions", icon: Gift, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER] },
+      { name: "Commission Funding", href: "/admin/commission-funding", icon: Wallet, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER, PERMISSIONS.MANAGE_COMMISSION_SETTINGS] },
     ],
   },
   {
