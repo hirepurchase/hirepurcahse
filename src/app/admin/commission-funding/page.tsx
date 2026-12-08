@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Download, Printer, Wallet } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Download, FileText, Loader2, Printer, Wallet } from 'lucide-react';
 import api from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/utils';
@@ -50,6 +50,7 @@ export default function CommissionFundingPage() {
   const [data, setData] = useState<Report | null>(null);
   const [error, setError] = useState<{ month: string; text: string } | null>(null);
   const [fee, setFee] = useState('');
+  const [pdfBusy, setPdfBusy] = useState(false);
 
   useEffect(() => {
     let live = true;
@@ -68,6 +69,18 @@ export default function CommissionFundingPage() {
   }, [shown]);
   const feePer = Math.max(0, Number(fee) || 0);
   const fees = Math.round(feePer * unpaidCount * 100) / 100;
+
+  const downloadPdf = async () => {
+    if (!shown) return;
+    setPdfBusy(true);
+    try {
+      // Loaded only when asked for, so the page itself stays light.
+      const { downloadCommissionFundingPdf } = await import('@/lib/commissionFundingPdf');
+      downloadCommissionFundingPdf(shown, { feePerPayment: feePer, payments: unpaidCount });
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const downloadCsv = () => {
     if (!shown) return;
@@ -97,6 +110,9 @@ export default function CommissionFundingPage() {
           </p>
         </div>
         <div className="flex gap-2 print:hidden">
+          <Button variant="outline" size="sm" disabled={!shown || pdfBusy} onClick={() => void downloadPdf()}>
+            {pdfBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />} PDF
+          </Button>
           <Button variant="outline" size="sm" disabled={!shown} onClick={downloadCsv}><Download className="h-4 w-4" /> CSV</Button>
           <Button variant="outline" size="sm" disabled={!shown} onClick={() => window.print()}><Printer className="h-4 w-4" /> Print</Button>
         </div>
