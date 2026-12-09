@@ -243,7 +243,7 @@ export default function CommissionFundingPage() {
               )}
             </table>
           </section>
-          <p className="text-xs text-slate-500">Worked out {formatDateTime(shown.generatedAt)}.</p>
+          <p className="text-xs text-slate-500">Worked out {formatDateTime(shown.generatedAt)}. After sending, the <Link href="/admin/commission-payments" className="font-medium text-blue-700 hover:underline print:hidden">Commission payments</Link> report shows who was paid.</p>
         </>
       )}
     </div>

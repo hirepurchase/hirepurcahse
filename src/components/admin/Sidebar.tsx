@@ -31,6 +31,7 @@ import {
   Medal,
   Gift,
   Wallet,
+  ReceiptText,
   BookOpen,
   DollarSign,
   Menu,
@@ -243,6 +244,7 @@ const navGroups: NavGroup[] = [
       { name: "Completion Commission", href: "/admin/agent/completion-commission", icon: Medal, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER] },
       { name: "Completion Pay (per sale)", href: "/admin/agent/completion-commissions", icon: Gift, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER] },
       { name: "Commission Funding", href: "/admin/commission-funding", icon: Wallet, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER, PERMISSIONS.MANAGE_COMMISSION_SETTINGS] },
+      { name: "Commission Payments", href: "/admin/commission-payments", icon: ReceiptText, permissions: [PERMISSIONS.MANAGE_AGENT_LEDGER, PERMISSIONS.MANAGE_COMMISSION_SETTINGS] },
     ],
   },
   {
