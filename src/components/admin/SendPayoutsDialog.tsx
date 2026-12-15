@@ -65,15 +65,18 @@ function StatusLine({ line }: { line: Line }) {
  * Pays an approved month's commission into each person's MoMo wallet through
  * the payout gateway. Super admins only; password needed. People with no
  * payout number are listed but cannot be selected; a wallet in another name
- * is only paid when ticked.
+ * is only paid when ticked. With `only`, just those people (by recipient id)
+ * start ticked, to pay one or a few.
  */
-export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClose, onChanged }: {
+export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClose, onChanged, only }: {
   kind: Kind;
   month: string;
   monthLabel: string;
   open: boolean;
   onClose: () => void;
   onChanged: () => void;
+  /** Recipient ids to tick at first; everyone payable when left out. */
+  only?: string[] | null;
 }) {
   const { toast } = useToast();
   const [data, setData] = useState<Payable | null>(null);
@@ -82,6 +85,8 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
   const [password, setPassword] = useState('');
   const [sending, setSending] = useState(false);
 
+  const onlyKey = only?.length ? only.join(',') : '';
+
   const load = useCallback(async (resetPicks: boolean) => {
     try {
       const { data } = await api.get(`/commission-payouts/${kind}/${month}`);
@@ -89,13 +94,16 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
       setError(null);
       if (resetPicks) {
         const p: Record<string, boolean> = {};
-        for (const l of data.lines as Line[]) p[l.payoutId] = !l.block && !l.needsConfirm;
+        const wanted = onlyKey ? new Set(onlyKey.split(',')) : null;
+        // A wallet in another name is never ticked for you: it needs a deliberate tick.
+        for (const l of data.lines as Line[]) p[l.payoutId] = !l.block && !l.needsConfirm && (!wanted || wanted.has(l.recipientId));
         setPicked(p);
+        return;
       }
     } catch (err: any) {
       setError(err?.response?.data?.error || 'Could not load the payments.');
     }
-  }, [kind, month]);
+  }, [kind, month, onlyKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -112,6 +120,12 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
     return () => clearInterval(t);
   }, [open, inFlight, load, onChanged]);
 
+  const selectable = useMemo(() => (data?.lines ?? []).filter((l) => !l.block), [data]);
+  const pickAll = (on: boolean) => {
+    const p: Record<string, boolean> = {};
+    for (const l of selectable) p[l.payoutId] = on && !l.needsConfirm;
+    setPicked(p);
+  };
   const chosen = useMemo(() => (data?.lines ?? []).filter((l) => !l.block && picked[l.payoutId]), [data, picked]);
   const total = chosen.reduce((s, l) => s + l.amount, 0);
   const short = data?.balance != null && data.balance + 0.005 < total;
@@ -159,9 +173,19 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
             {data.lines.length === 0 ? (
               <p className="py-6 text-center text-slate-600">Nobody is owed anything for this month.</p>
             ) : (
+              <>
+              {selectable.length > 1 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+                  <span>{chosen.length} of {selectable.length} ticked{selectable.length < data.lines.length ? ` · ${data.lines.length - selectable.length} cannot be sent` : ''}</span>
+                  <span className="flex gap-3">
+                    <button type="button" className="font-semibold text-blue-700 hover:underline" onClick={() => pickAll(true)}>Select all</button>
+                    <button type="button" className="font-semibold text-blue-700 hover:underline" onClick={() => pickAll(false)}>Clear</button>
+                  </span>
+                </div>
+              )}
               <ul className="divide-y rounded-lg border">
                 {data.lines.map((l) => {
-                  const selectable = !l.block;
+                  const canPick = !l.block;
                   const warn = l.needsConfirm;
                   return (
                     <li key={l.payoutId} className="flex items-start gap-3 px-3 py-2.5">
@@ -169,8 +193,8 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
                         type="checkbox"
                         className="mt-1 h-4 w-4"
                         aria-label={`Pay ${l.name}`}
-                        disabled={!selectable}
-                        checked={selectable && !!picked[l.payoutId]}
+                        disabled={!canPick}
+                        checked={canPick && !!picked[l.payoutId]}
                         onChange={(e) => setPicked({ ...picked, [l.payoutId]: e.target.checked })}
                       />
                       <div className="min-w-0 flex-1">
@@ -197,6 +221,7 @@ export default function SendPayoutsDialog({ kind, month, monthLabel, open, onClo
                   );
                 })}
               </ul>
+              </>
             )}
 
             {data.approved && !data.gatewayBlock && chosen.length > 0 && (

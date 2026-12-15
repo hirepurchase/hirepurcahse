@@ -31,6 +31,7 @@ export default function ClusterScorecardPage() {
   const { user } = useAuth();
   const isSuperAdmin = (user as { role?: string } | null)?.role === 'SUPER_ADMIN';
   const [sendOpen, setSendOpen] = useState(false);
+  const [sendOnly, setSendOnly] = useState<string[] | null>(null);
 
   const load = useCallback(() => {
     setError(null);
@@ -160,7 +161,7 @@ export default function ClusterScorecardPage() {
                 </Button>
               )}
               {data.status === 'APPROVED' && isSuperAdmin && data.totals.total > data.totals.paid && (
-                <Button className={PRIMARY} onClick={() => setSendOpen(true)}>
+                <Button className={PRIMARY} onClick={() => { setSendOnly(null); setSendOpen(true); }}>
                   <Send className="h-4 w-4" /> Send payments
                 </Button>
               )}
@@ -261,9 +262,16 @@ export default function ClusterScorecardPage() {
                             </Button>
                           </div>
                         ) : (
-                          <Button className={`w-full ${PRIMARY}`} onClick={() => { setPayFor(l); setReference(''); }}>
-                            Mark as paid
-                          </Button>
+                          <div className="flex flex-wrap gap-2">
+                            {isSuperAdmin && l.total > 0 && !!l.payout?.number && (
+                              <Button className={`flex-1 ${PRIMARY}`} onClick={() => { setSendOnly([l.leaderId]); setSendOpen(true); }}>
+                                <Send className="h-4 w-4" /> Send payment
+                              </Button>
+                            )}
+                            <Button variant={isSuperAdmin && l.total > 0 && !!l.payout?.number ? 'outline' : 'default'} className={isSuperAdmin && l.total > 0 && !!l.payout?.number ? 'flex-1' : `w-full ${PRIMARY}`} onClick={() => { setPayFor(l); setReference(''); }}>
+                              Mark as paid
+                            </Button>
+                          </div>
                         )
                       )}
                     </div>
@@ -275,7 +283,7 @@ export default function ClusterScorecardPage() {
         </>
       )}
 
-      <SendPayoutsDialog kind="CLUSTER_LEADER" month={month} monthLabel={monthLabel(month)} open={sendOpen} onClose={() => setSendOpen(false)} onChanged={load} />
+      <SendPayoutsDialog kind="CLUSTER_LEADER" month={month} monthLabel={monthLabel(month)} open={sendOpen} only={sendOnly} onClose={() => setSendOpen(false)} onChanged={load} />
 
       {payFor && (
         <div className="fixed inset-0 z-[200] flex items-end justify-center sm:items-center">
