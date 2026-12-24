@@ -1,7 +1,7 @@
 "use client";
 
 import LoadingState from "@/components/shared/LoadingState";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import LogCallModal from "@/components/admin/LogCallModal";
 import api from "@/lib/api";
+import CustomerContacts, { type CustomerContactsData } from "@/components/admin/CustomerContacts";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import { useToast } from "@/hooks/useToast";
 
@@ -54,13 +55,16 @@ interface QueueCustomer {
   temporaryUnlock: { expiresAt: string; daysRemaining: number; arrearsAtApproval: number | null } | null;
   contracts: OverdueContract[];
   /** Customer service: why this customer was shared to them this morning. */
-  allocation?: { kind: "RECOVERY" | "PROMISE" | "FOLLOW_UP" | "REMINDER"; reason: string | null; retry?: boolean };
+  allocation?: { kind: "RECOVERY" | "PROMISE" | "FOLLOW_UP" | "BROKEN_PROMISE" | "REMINDER"; reason: string | null; retry?: boolean };
+  /** The agent, their cluster leader and the guarantor, in case they need a call too. */
+  contacts?: CustomerContactsData | null;
 }
 
 const KIND_TAG: Record<string, { label: string; className: string }> = {
   RECOVERY: { label: "Recovery", className: "bg-red-50 text-red-700" },
   PROMISE: { label: "Promise due", className: "bg-indigo-50 text-indigo-700" },
   FOLLOW_UP: { label: "Follow-up", className: "bg-indigo-50 text-indigo-700" },
+  BROKEN_PROMISE: { label: "Broken promise", className: "bg-amber-100 text-amber-900" },
   REMINDER: { label: "Reminder", className: "bg-sky-50 text-sky-700" },
 };
 
@@ -277,9 +281,10 @@ export default function CallQueuePage() {
                       </Badge>
                     </div>
                     <p className="text-xs text-gray-400">
-                      Agent: {r.agent?.name ?? "—"}
-                      {r.lastCallAt ? ` · last called ${formatDate(r.lastCallAt)}` : " · never called"}
+                      {r.contacts ? "" : `Agent: ${r.agent?.name ?? "—"} · `}
+                      {r.lastCallAt ? `Last called ${formatDate(r.lastCallAt)}` : "Never called"}
                     </p>
+                    <CustomerContacts contacts={r.contacts} />
                     <div className="flex flex-wrap gap-2 pt-1">
                       <Button size="sm" variant="outline" onClick={() => setCallTarget(r)}>
                         <Phone className="h-4 w-4 mr-1" /> Log Call
@@ -329,16 +334,15 @@ export default function CallQueuePage() {
                       <TableHead>Overdue</TableHead>
                       <TableHead>Amount</TableHead>
                       <TableHead>Days</TableHead>
-                      <TableHead>Agent</TableHead>
+                      <TableHead>Agent, leader, guarantor</TableHead>
                       <TableHead>Last call</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {filtered.map((r) => (
-                      <>
+                      <Fragment key={r.customer.id}>
                         <TableRow
-                          key={r.customer.id}
                           className={cn(r.temporaryUnlock ? "bg-amber-50/70" : r.isUrgent && "bg-red-50/60")}
                         >
                           <TableCell className="pr-0">
@@ -398,7 +402,9 @@ export default function CallQueuePage() {
                               </span>
                             )}
                           </TableCell>
-                          <TableCell className="text-sm">{r.agent?.name ?? "—"}</TableCell>
+                          <TableCell className="text-sm">
+                            {r.contacts ? <CustomerContacts contacts={r.contacts} stacked /> : r.agent?.name ?? "—"}
+                          </TableCell>
                           <TableCell className="text-xs text-gray-500">
                             {r.lastCallAt ? (
                               <>
@@ -461,7 +467,7 @@ export default function CallQueuePage() {
                             </TableCell>
                           </TableRow>
                         )}
-                      </>
+                      </Fragment>
                     ))}
                   </TableBody>
                 </Table>

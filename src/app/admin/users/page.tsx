@@ -34,6 +34,18 @@ interface AdminUser {
   createdAt: string;
 }
 
+/** A duty given to one user on top of their role. */
+interface ExtraDuty {
+  permission: string;
+  label: string;
+  fromRole: boolean;
+}
+const DUTY_HELP: Record<string, string> = {
+  VERIFY_CUSTOMER: 'Lets this user be given agents on the Welcome Calls page: they call those agents’ new customers, verify them and approve the contracts.',
+  MAKE_RECOVERY_CALLS: 'Gets an equal share of each morning’s recovery and reminder calls in their Call Queue, as customer service do.',
+  SUPERVISE_RECOVERY_CALLS: 'Sees every caller’s calls for the day and the calls they log, and moves calls between callers (Call Assignments › Today’s calls). Makes no calls unless also given recovery calls.',
+};
+
 export default function UsersPage() {
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
@@ -44,7 +56,7 @@ export default function UsersPage() {
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [showEditDialog, setShowEditDialog] = useState(false);
   // Welcome / activation calls, given to this user on top of their role.
-  const [welcomeCalls, setWelcomeCalls] = useState<{ granted: boolean; fromRole: boolean; initial: boolean } | null>(null);
+  const [extras, setExtras] = useState<{ available: ExtraDuty[]; granted: string[]; initial: string[] } | null>(null);
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pagination, setPagination] = useState({
@@ -208,10 +220,9 @@ export default function UsersPage() {
 
     try {
       await api.put(`/admin-users/${selectedUser.id}`, editFormData);
-      if (welcomeCalls && welcomeCalls.granted !== welcomeCalls.initial) {
-        await api.put(`/admin-users/${selectedUser.id}/extra-permissions`, {
-          permissions: welcomeCalls.granted ? ['VERIFY_CUSTOMER'] : [],
-        });
+      // Sent as the whole set: the server replaces this user's extra duties with it.
+      if (extras && [...extras.granted].sort().join() !== [...extras.initial].sort().join()) {
+        await api.put(`/admin-users/${selectedUser.id}/extra-permissions`, { permissions: extras.granted });
       }
 
       toast({
@@ -332,15 +343,14 @@ export default function UsersPage() {
     });
     setAssignableAgents([]);
     setAssignedAgentIds(new Set());
-    setWelcomeCalls(null);
+    setExtras(null);
     api
       .get(`/admin-users/${user.id}/extra-permissions`)
       .then(({ data }) => {
-        const item = (data.available || []).find((a: { permission: string }) => a.permission === 'VERIFY_CUSTOMER');
-        const granted = (data.granted || []).includes('VERIFY_CUSTOMER');
-        setWelcomeCalls({ granted, fromRole: !!item?.fromRole, initial: granted });
+        const granted: string[] = data.granted || [];
+        setExtras({ available: data.available || [], granted, initial: granted });
       })
-      .catch(() => setWelcomeCalls(null));
+      .catch(() => setExtras(null));
     if (user.role.name === 'CUSTOMER_SERVICE' || user.role.name === 'CLUSTER_AGENT') {
       loadAssignedAgents(user.id, user.role.name as 'CUSTOMER_SERVICE' | 'CLUSTER_AGENT');
     }
@@ -719,26 +729,31 @@ export default function UsersPage() {
               <Label htmlFor="editIsActive">Active</Label>
             </div>
 
-            {welcomeCalls && (
-              <div className="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
-                <div className="flex items-start gap-2">
-                  <input
-                    type="checkbox"
-                    id="editWelcomeCalls"
-                    checked={welcomeCalls.fromRole || welcomeCalls.granted}
-                    disabled={welcomeCalls.fromRole}
-                    onChange={(e) => setWelcomeCalls({ ...welcomeCalls, granted: e.target.checked })}
-                    className="mt-0.5 h-4 w-4"
-                  />
-                  <div>
-                    <Label htmlFor="editWelcomeCalls">Welcome / activation calls</Label>
-                    <p className="text-xs text-gray-600">
-                      {welcomeCalls.fromRole
-                        ? 'Already part of this user’s role.'
-                        : 'Lets this user be given agents on the Welcome Calls page: they call those agents’ new customers, verify them and approve the contracts.'}
-                    </p>
+            {extras && extras.available.length > 0 && (
+              <div className="space-y-2.5 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2.5">
+                {extras.available.map((d) => (
+                  <div key={d.permission} className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      id={`extra-${d.permission}`}
+                      checked={d.fromRole || extras.granted.includes(d.permission)}
+                      disabled={d.fromRole}
+                      onChange={(e) =>
+                        setExtras({
+                          ...extras,
+                          granted: e.target.checked
+                            ? [...extras.granted.filter((p) => p !== d.permission), d.permission]
+                            : extras.granted.filter((p) => p !== d.permission),
+                        })
+                      }
+                      className="mt-0.5 h-4 w-4"
+                    />
+                    <div>
+                      <Label htmlFor={`extra-${d.permission}`}>{d.label}</Label>
+                      <p className="text-xs text-gray-600">{d.fromRole ? 'Already part of this user’s role.' : DUTY_HELP[d.permission] ?? ''}</p>
+                    </div>
                   </div>
-                </div>
+                ))}
               </div>
             )}
 

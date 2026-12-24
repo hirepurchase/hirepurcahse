@@ -288,7 +288,7 @@ const navGroups: NavGroup[] = [
       { name: "Cluster Coverage", href: "/admin/cluster-chart", icon: Network, permissions: [PERMISSIONS.MANAGE_CLUSTER_ASSIGNMENTS, PERMISSIONS.MANAGE_USERS] },
       // Deliberately not shown to agents: they see their own officer on their dashboard.
       { name: "Customer Service", href: "/admin/customer-service-chart", icon: Headset, permissions: CUSTOMER_SERVICE_CHART_PERMISSIONS },
-      { name: "Call Assignments", href: "/admin/welcome-calls", icon: PhoneIncoming, permissions: [PERMISSIONS.MANAGE_CSO_ASSIGNMENTS] },
+      { name: "Call Assignments", href: "/admin/welcome-calls", icon: PhoneIncoming, permissions: [PERMISSIONS.MANAGE_CSO_ASSIGNMENTS, PERMISSIONS.SUPERVISE_RECOVERY_CALLS] },
     ],
   },
   {
@@ -299,7 +299,7 @@ const navGroups: NavGroup[] = [
       { name: "Portfolio at Risk", href: "/admin/reports/portfolio-at-risk", icon: ShieldAlert, permissions: [PERMISSIONS.VIEW_REPORTS, PERMISSIONS.VIEW_ASSIGNED_CONTRACTS] },
       { name: "KPIs", href: "/admin/kpi", icon: Target, permissions: [PERMISSIONS.VIEW_REPORTS], hideForRoles: OWN_MENU_ROLES },
       { name: "Cluster Scorecard", href: "/admin/cluster-scorecard", icon: Medal, permissions: [PERMISSIONS.VIEW_REPORTS, PERMISSIONS.MANAGE_COMMISSION_SETTINGS] },
-      { name: "Call Logs", href: "/admin/call-logs", icon: History, permissions: [PERMISSIONS.VIEW_AUDIT_LOGS, PERMISSIONS.VIEW_REPORTS], hideForRoles: ["CUSTOMER_SERVICE"] },
+      { name: "Call Logs", href: "/admin/call-logs", icon: History, permissions: [PERMISSIONS.VIEW_AUDIT_LOGS, PERMISSIONS.VIEW_REPORTS, PERMISSIONS.SUPERVISE_RECOVERY_CALLS], hideForRoles: ["CUSTOMER_SERVICE"] },
     ],
   },
   {
