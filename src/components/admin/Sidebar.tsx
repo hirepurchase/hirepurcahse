@@ -212,7 +212,8 @@ const navGroups: NavGroup[] = [
     label: "Sales",
     icon: ShoppingCart,
     items: [
-      { name: "Customers", href: "/admin/customers", icon: Users, permissions: CUSTOMER_ACCESS_PERMISSIONS, hideForRoles: ["CUSTOMER_SERVICE"] },
+      // Recovery callers and their supervisors may look up any customer, whatever their role.
+      { name: "Customers", href: "/admin/customers", icon: Users, permissions: [...CUSTOMER_ACCESS_PERMISSIONS, PERMISSIONS.MAKE_RECOVERY_CALLS, PERMISSIONS.SUPERVISE_RECOVERY_CALLS], hideForRoles: ["CUSTOMER_SERVICE"] },
       { name: "Contracts", href: "/admin/contracts", icon: FileText, permissions: CONTRACT_ACCESS_PERMISSIONS, hideForRoles: ["CLUSTER_AGENT"] },
       {
         name: "Approvals",
@@ -224,6 +225,8 @@ const navGroups: NavGroup[] = [
       },
       // Customer service have it in their own menu.
       { name: "Welcome Calls", href: "/admin/customer-service/verification", icon: PhoneIncoming, permissions: [PERMISSIONS.VERIFY_CUSTOMER], hideForRoles: ["CUSTOMER_SERVICE"] },
+      // Recovery callers outside customer service (the duty tick on the Users page).
+      { name: "Call Queue", href: "/admin/customer-service/call-queue", icon: PhoneCall, permissions: [PERMISSIONS.MAKE_RECOVERY_CALLS], hideForRoles: ["CUSTOMER_SERVICE"] },
       { name: "Reschedules", href: "/admin/reschedules", icon: CalendarRange, permissions: [PERMISSIONS.EDIT_CONTRACT_VALUES] },
     ],
   },
